@@ -135,7 +135,7 @@ function vHome(){
   <section class="card">
     <h3>✍️ จดเร็ว</h3>
     <form class="quick" id="quickForm">
-      <input id="quickInput" placeholder="เช่น กาแฟ 65 หรือ เงินเดือน 25000" aria-label="พิมพ์จดรายการ" autocomplete="off">
+      <input id="quickInput" placeholder="เช่น กาแฟ 65" aria-label="พิมพ์จดรายการ" autocomplete="off">
       <button type="button" class="icon-btn" id="micBtn" aria-label="พูดเพื่อจด">${ICO.mic}</button>
       <button type="button" class="icon-btn" id="slipBtn" aria-label="ถ่ายรูปหรืออัปโหลดสลิป">${ICO.cam}</button>
     </form>
@@ -452,5 +452,6 @@ $('#nextMonth').onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth
 
 render();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 
 

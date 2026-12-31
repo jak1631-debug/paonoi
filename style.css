@@ -94,7 +94,7 @@ dialog::backdrop{background:rgba(74,59,71,.45)}
 dialog{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
 body:has(dialog[open]){overflow:hidden}
 dialog h2{margin-bottom:10px;font-size:1.2rem}
-.f select{appearance:auto;height:46px;line-height:1.2}
+.f select{height:46px;line-height:1.2}
 @media (max-height:700px){.f{margin-bottom:6px}.f input,.f select{padding:8px 10px}}
 .f{display:block;font-size:.85rem;color:var(--mute);margin-bottom:10px}
 .f input,.f select{display:block;width:100%;margin-top:4px;padding:11px 12px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--ink);font-size:1rem}
@@ -140,3 +140,4 @@ dialog h2{margin-bottom:10px;font-size:1.2rem}
 dialog{padding-bottom:28px}
 
 .steps{padding-left:22px;line-height:1.9}
+
