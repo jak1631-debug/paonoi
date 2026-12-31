@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 /* เป๋าน้อย – แอปรายรับรายจ่าย เก็บข้อมูลในเครื่อง (localStorage) */
 
 const CATS = {
@@ -21,8 +21,18 @@ const CATS = {
     {id:'inother',name:'รับอื่นๆ',  emo:'💰', color:'#ffe28a', kw:['รับ','โอนเข้า','คืนเงิน','ได้เงิน']},
   ],
 };
-const ALL_CATS = [...CATS.out, ...CATS.in];
-const catOf = id => ALL_CATS.find(c => c.id === id) || CATS.out[CATS.out.length-1];
+const ICO = {
+  mic: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'
+};
+const customCats = () => db.cats || [];
+const hiddenCats = () => db.hiddenCats || [];
+const allCats = () => [...CATS.out.map(c=>({...c,type:'out'})), ...CATS.in.map(c=>({...c,type:'in'})), ...customCats()];
+const activeCats = type => allCats().filter(c => c.type===type && !hiddenCats().includes(c.id));
+const kwOf = c => c.kw || [c.name.toLowerCase()];
+const catOf = id => allCats().find(c => c.id === id) || CATS.out[CATS.out.length-1];
+const CAT_EMOJIS = ['🧋','🍰','🐶','🐱','💐','💄','👗','☕','🎵','📷','🏋️','🚗','✈️','👶','🎁','💊','💻','💸','💖','⭐'];
+const CAT_COLORS = ['#ffb3c7','#b5e5cf','#c9b8ff','#9fd3ff','#ffd98a','#ffc4a3','#a8e6e2','#e2c2ff'];
 const WALLET_TYPES = {cash:'💵 เงินสด', bank:'🏦 ธนาคาร', card:'💳 บัตร', other:'👛 อื่นๆ'};
 const MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
@@ -65,9 +75,9 @@ function parseText(text){
   let amount = nums.length ? nums[nums.length-1] : 0;
   if(/พัน(?!\d)/.test(norm) && !nums.length) amount = 1000;
   let type = 'out';
-  if(CATS.in.some(c => c.kw.some(k => t.includes(k))) && !/ซื้อ|จ่าย/.test(t)) type = 'in';
+  if(activeCats('in').some(c => kwOf(c).some(k => t.includes(k))) && !/ซื้อ|จ่าย/.test(t)) type = 'in';
   let cat = null;
-  for(const c of CATS[type]) if(c.kw.some(k => t.includes(k))){ cat = c.id; break; }
+  for(const c of activeCats(type)) if(kwOf(c).some(k => k && t.includes(k))){ cat = c.id; break; }
   if(!cat) cat = type==='in' ? 'inother' : 'other';
   const note = raw.replace(/\d[\d,]*(?:\.\d+)?/g,'').replace(/บาท|฿/g,'').replace(/\s+/g,' ').trim();
   return {type, amount, cat, note};
@@ -126,8 +136,8 @@ function vHome(){
     <h3>✍️ จดเร็ว</h3>
     <form class="quick" id="quickForm">
       <input id="quickInput" placeholder="เช่น กาแฟ 65 หรือ เงินเดือน 25000" aria-label="พิมพ์จดรายการ" autocomplete="off">
-      <button type="button" class="icon-btn" id="micBtn" aria-label="พูดเพื่อจด">🎤</button>
-      <button type="button" class="icon-btn" id="slipBtn" aria-label="ถ่ายรูปหรืออัปโหลดสลิป">📷</button>
+      <button type="button" class="icon-btn" id="micBtn" aria-label="พูดเพื่อจด">${ICO.mic}</button>
+      <button type="button" class="icon-btn" id="slipBtn" aria-label="ถ่ายรูปหรืออัปโหลดสลิป">${ICO.cam}</button>
     </form>
     <p class="hint" id="quickHint">กด Enter เพื่อตรวจและบันทึก · 🎤 พูดภาษาไทย · 📷 อ่านยอดจากสลิป</p>
   </section>
@@ -152,19 +162,23 @@ function spentByCat(){
 
 function vBudget(){
   const spent = spentByCat();
-  const rows = CATS.out.map(c => {
+  const rows = activeCats('out').map(c => {
     const b = db.budgets[c.id] || 0, s = spent[c.id] || 0;
     const pct = b ? Math.min(100, s/b*100) : 0;
     const cls = !b ? '' : s>b ? 'over' : s/b>=.8 ? 'warn' : '';
     const status = !b ? 'แตะเพื่อตั้งงบ' : s>b ? `เกินงบ ${fmt(s-b)}` : s/b>=.8 ? `ใกล้เต็มงบ! เหลือ ${fmt(b-s)}` : `เหลือ ${fmt(b-s)}`;
     return `<button class="brow" data-budget="${c.id}">
-      <div class="h"><span>${c.emo} ${c.name}</span><span>${fmt0(s)}${b?` / ${fmt0(b)}`:''}</span></div>
+      <div class="h"><span>${c.emo} ${esc(c.name)}</span><span>${fmt0(s)}${b?` / ${fmt0(b)}`:''}</span></div>
       <div class="bar"><i class="${cls}" style="width:${pct}%"></i></div><small>${status}</small></button>`;
   }).join('');
   const tb = Object.values(db.budgets).reduce((a,b)=>a+b,0), ts = Object.keys(db.budgets).reduce((a,k)=>a+(db.budgets[k]?(spent[k]||0):0),0);
   return `<section class="card"><h3>🎯 งบประมาณรายเดือน</h3>
     ${tb?`<p class="hint" style="margin:-4px 0 8px">รวมที่ตั้งงบ ${fmt0(tb)} · ใช้ไปแล้ว ${fmt0(ts)}</p>`:'<p class="hint" style="margin:-4px 0 8px">แตะหมวดเพื่อกำหนดงบ งบใช้กับทุกเดือน</p>'}
-    ${rows}</section>`;
+    ${rows}</section>
+  <section class="card"><h3>🏷️ จัดการหมวดหมู่</h3>
+    <p class="hint" style="margin:-4px 0 8px">แตะหมวดรายจ่ายด้านบนเพื่อลบได้ หรือแตะหมวดรายรับด้านล่าง</p>
+    <div class="chips">${activeCats('in').map(c=>`<button class="chip" data-incat="${c.id}">${c.emo} ${esc(c.name)}</button>`).join('')}</div>
+    <div class="set-btns" style="margin-top:12px"><button id="addCat">＋ เพิ่มหมวดใหม่</button></div></section>`;
 }
 
 function vChart(){
@@ -174,7 +188,7 @@ function vChart(){
   if(total){
     let acc=0; const stops = entries.map(([id,v])=>{ const s=acc/total*100; acc+=v; return `${catOf(id).color} ${s}% ${acc/total*100}%`; });
     donut = `<div class="donut-wrap"><div class="donut" style="background:conic-gradient(${stops.join(',')})" role="img" aria-label="สัดส่วนรายจ่ายตามหมวดหมู่"><div><span>รวม</span><b>${fmt0(total)}</b></div></div>
-    <ul class="legend">${entries.map(([id,v])=>`<li><i style="background:${catOf(id).color}"></i>${catOf(id).emo} ${catOf(id).name}<span>${(v/total*100).toFixed(0)}%</span></li>`).join('')}</ul></div>`;
+    <ul class="legend">${entries.map(([id,v])=>`<li><i style="background:${catOf(id).color}"></i>${catOf(id).emo} ${esc(catOf(id).name)}<span>${(v/total*100).toFixed(0)}%</span></li>`).join('')}</ul></div>`;
   }
   const days = new Date(cur.getFullYear(), cur.getMonth()+1, 0).getDate();
   const per = Array(days).fill(0);
@@ -205,7 +219,8 @@ function vWallet(){
 /* ---------- ฟอร์มรายการ ---------- */
 const txDlg = $('#txDialog'), txForm = $('#txForm');
 function fillCatSelect(type, sel){
-  txForm.cat.innerHTML = CATS[type].map(c=>`<option value="${c.id}">${c.emo} ${c.name}</option>`).join('');
+  const list = activeCats(type); if(sel && !list.some(c=>c.id===sel)) list.push(catOf(sel));
+  txForm.cat.innerHTML = list.map(c=>`<option value="${c.id}">${c.emo} ${esc(c.name)}</option>`).join('');
   if(sel) txForm.cat.value = sel;
 }
 function openTx(t={}){
@@ -248,7 +263,7 @@ const miniDlg = $('#miniDialog'), miniForm = $('#miniForm');
 let miniSave = null, miniDel = null;
 function openMini(title, fields, onSave, onDelete){
   $('#miniTitle').textContent = title; $('#miniFields').innerHTML = fields;
-  miniSave = onSave; miniDel = onDelete; $('#miniDelete').hidden = !onDelete;
+  miniSave = onSave; miniDel = onDelete; $('#miniDelete').hidden = !onDelete; miniForm.querySelector('.primary').hidden = !onSave;
   miniDlg.showModal(); const f = miniForm.querySelector('input'); f && f.focus();
 }
 miniForm.addEventListener('submit', () => { miniSave && miniSave(new FormData(miniForm)); save(); render(); toast('บันทึกแล้ว ✓'); });
@@ -256,11 +271,36 @@ $('#miniCancel').onclick = () => miniDlg.close();
 $('#miniDelete').onclick = () => { if(confirm('ยืนยันการลบ?')){ miniDel(); save(); miniDlg.close(); render(); } };
 miniDlg.addEventListener('click', e => { if(e.target===miniDlg) miniDlg.close(); });
 
+const PROTECTED = ['other','inother'];
+function deleteCat(id){
+  const c = catOf(id), fb = c.type==='in' ? 'inother' : 'other';
+  db.tx.forEach(t => { if(t.cat===id) t.cat = fb; });
+  delete db.budgets[id];
+  if(customCats().some(x=>x.id===id)) db.cats = db.cats.filter(x=>x.id!==id);
+  else (db.hiddenCats ||= []).push(id);
+}
+const delCatFn = id => PROTECTED.includes(id) || activeCats(catOf(id).type).length<=2 ? null : () => deleteCat(id);
 function editBudget(id){
   const c = catOf(id);
   openMini(`งบ ${c.emo} ${c.name}`,
-    `<label class="f">งบต่อเดือน (บาท) — ใส่ 0 เพื่อยกเลิกงบ<input name="b" type="number" inputmode="decimal" min="0" value="${db.budgets[id]||''}" placeholder="เช่น 3000"></label>`,
-    fd => { const v = parseFloat(fd.get('b'))||0; if(v>0) db.budgets[id]=v; else delete db.budgets[id]; });
+    `<label class="f">งบต่อเดือน (บาท) — ใส่ 0 เพื่อยกเลิกงบ<input name="b" type="number" inputmode="decimal" min="0" value="${db.budgets[id]||''}" placeholder="เช่น 3000"></label>
+     ${delCatFn(id)?'<p class="hint">กด “ลบ” เพื่อลบหมวดนี้ รายการเก่าจะย้ายไปหมวด “อื่นๆ”</p>':''}`,
+    fd => { const v = parseFloat(fd.get('b'))||0; if(v>0) db.budgets[id]=v; else delete db.budgets[id]; },
+    delCatFn(id));
+}
+function editIncomeCat(id){
+  const c = catOf(id);
+  openMini(`${c.emo} ${c.name}`, `<p class="hint">หมวดรายรับ ${delCatFn(id)?'กด “ลบ” เพื่อลบหมวดนี้ รายการเก่าจะย้ายไปหมวด “รับอื่นๆ”':'ลบไม่ได้ (เป็นหมวดหลัก)'}</p>`, null, delCatFn(id));
+}
+function addCat(){
+  openMini('เพิ่มหมวดใหม่',
+    `<label class="f">ชื่อหมวด<input name="name" required maxlength="20" placeholder="เช่น ลูกสุนัข"></label>
+     <label class="f">ประเภท<select name="type"><option value="out">รายจ่าย</option><option value="in">รายรับ</option></select></label>
+     <label class="f">อิโมจิ<select name="emo">${CAT_EMOJIS.map(e=>`<option>${e}</option>`).join('')}</select></label>`,
+    fd => {
+      const color = CAT_COLORS[customCats().length % CAT_COLORS.length];
+      (db.cats ||= []).push({id:'c'+uid(), name:fd.get('name').trim()||'หมวดใหม่', type:fd.get('type'), emo:fd.get('emo'), color, custom:true});
+    });
 }
 function editWallet(id){
   const w = db.wallets.find(w=>w.id===id) || {name:'',type:'bank',init:0};
@@ -297,7 +337,7 @@ $('#restoreFile').addEventListener('change', async e => {
     const d = JSON.parse(await f.text());
     if(!Array.isArray(d.wallets) || !Array.isArray(d.tx)) throw 0;
     if(!confirm(`กู้คืนข้อมูล ${d.tx.length} รายการ? ข้อมูลปัจจุบันจะถูกแทนที่`)) return;
-    db = {wallets:d.wallets, tx:d.tx, budgets:d.budgets||{}}; save(); render(); toast('กู้คืนข้อมูลแล้ว ✓');
+    db = {wallets:d.wallets, tx:d.tx, budgets:d.budgets||{}, cats:d.cats||[], hiddenCats:d.hiddenCats||[]}; save(); render(); toast('กู้คืนข้อมูลแล้ว ✓');
   }catch{ toast('ไฟล์ไม่ถูกต้อง'); }
 });
 
@@ -363,7 +403,7 @@ async function readSlip(file){
   }catch{
     toast('อ่านสลิปไม่สำเร็จ (ตรวจอินเทอร์เน็ต) กรอกเองได้เลย');
     openTx({type:'out', note:'สลิป'});
-  }finally{ const b=$('#slipBtn'); if(b) b.textContent='📷'; }
+  }finally{ const b=$('#slipBtn'); if(b) b.innerHTML=ICO.cam; }
 }
 $('#slipFile').addEventListener('change', e => { const f=e.target.files[0]; e.target.value=''; if(f) readSlip(f); });
 
@@ -374,6 +414,8 @@ document.addEventListener('click', e => {
   else if(t.dataset.tab){ tab=t.dataset.tab; render(); scrollTo(0,0); }
   else if(t.dataset.edit) openTx(db.tx.find(x=>x.id===t.dataset.edit));
   else if(t.dataset.budget) editBudget(t.dataset.budget);
+  else if(t.dataset.incat) editIncomeCat(t.dataset.incat);
+  else if(t.id==='addCat') addCat();
   else if(t.dataset.wallet) editWallet(t.dataset.wallet);
   else if(t.id==='addWallet') editWallet(null);
   else if(t.id==='micBtn') startVoice();
@@ -389,3 +431,5 @@ $('#nextMonth').onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth
 
 render();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+
