@@ -173,6 +173,7 @@ function vBudget(){
   }).join('');
   const tb = Object.values(db.budgets).reduce((a,b)=>a+b,0), ts = Object.keys(db.budgets).reduce((a,k)=>a+(db.budgets[k]?(spent[k]||0):0),0);
   return `<section class="card"><h3>🎯 งบประมาณรายเดือน</h3>
+    <div class="set-btns" style="margin-bottom:10px"><button id="addCatTop">🏷️ ＋ เพิ่มหมวดใหม่ / จัดการหมวด</button></div>
     ${tb?`<p class="hint" style="margin:-4px 0 8px">รวมที่ตั้งงบ ${fmt0(tb)} · ใช้ไปแล้ว ${fmt0(ts)}</p>`:'<p class="hint" style="margin:-4px 0 8px">แตะหมวดเพื่อกำหนดงบ งบใช้กับทุกเดือน</p>'}
     ${rows}</section>
   <section class="card"><h3>🏷️ จัดการหมวดหมู่</h3>
@@ -208,6 +209,8 @@ function vWallet(){
     <span class="t"><b>${esc(w.name)}</b><small>${WALLET_TYPES[w.type].split(' ')[1]}</small></span>
     <span class="amt">฿${fmt(walletBalance(w))}</span></button>`).join('');
   return `<section class="card hero"><small>ยอดรวมทั้งหมด</small><div class="big">฿${fmt(total)}</div></section>
+  <section class="card"><h3>📲 ติดตั้งแอป</h3>
+    ${isStandalone() ? '<p>✅ ติดตั้งและเปิดใช้งานจากหน้าจอหลักแล้ว</p>' : '<div class="set-btns"><button id="installBtn">📲 เพิ่มไปหน้าจอหลัก</button></div>'}</section>
   <section class="card"><h3>👛 กระเป๋าเงิน</h3>${rows}
     <div class="set-btns" style="margin-top:12px"><button id="addWallet">＋ เพิ่มกระเป๋า</button></div></section>
   <section class="card"><h3>🎨 ธีมสี</h3><div class="theme-grid">${THEMES.map(t=>`<button data-theme="${t.id}" aria-pressed="${curTheme()===t.id}"><i style="background:${t.c}"></i>${t.emo} ${t.name}</button>`).join('')}</div></section>
@@ -406,6 +409,21 @@ async function readSlip(file){
   }finally{ const b=$('#slipBtn'); if(b) b.innerHTML=ICO.cam; }
 }
 $('#slipFile').addEventListener('change', e => { const f=e.target.files[0]; e.target.value=''; if(f) readSlip(f); });
+$('#slipCam').addEventListener('change', e => { const f=e.target.files[0]; e.target.value=''; if(f) readSlip(f); });
+
+/* ---------- ติดตั้งแอป ---------- */
+let deferredInstall = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; });
+window.addEventListener('appinstalled', () => { deferredInstall = null; toast('ติดตั้งแล้ว 🎉'); render(); });
+async function installApp(){
+  if(isStandalone()){ toast('ติดตั้งแล้ว ✅'); return; }
+  if(deferredInstall){ deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  openMini('📲 เพิ่มไปหน้าจอหลัก', ios
+    ? '<ol class="steps"><li>เปิดหน้านี้ใน <b>Safari</b></li><li>กดปุ่ม <b>แชร์</b> (สี่เหลี่ยมมีลูกศรชี้ขึ้น)</li><li>เลื่อนแล้วกด <b>เพิ่มไปยังหน้าจอโฮม</b></li><li>กด <b>เพิ่ม</b></li></ol>'
+    : '<ol class="steps"><li>เปิดหน้านี้ใน <b>Chrome</b></li><li>กดเมนู <b>⋮</b> มุมขวาบน</li><li>กด <b>ติดตั้งแอป</b> หรือ <b>เพิ่มลงในหน้าจอหลัก</b></li></ol><p class="hint">ถ้าเคยติดตั้งแล้ว ให้เปิดจากไอคอนบนหน้าจอได้เลย</p>', null, null);
+}
 
 /* ---------- อีเวนต์ ---------- */
 document.addEventListener('click', e => {
@@ -419,7 +437,10 @@ document.addEventListener('click', e => {
   else if(t.dataset.wallet) editWallet(t.dataset.wallet);
   else if(t.id==='addWallet') editWallet(null);
   else if(t.id==='micBtn') startVoice();
-  else if(t.id==='slipBtn') $('#slipFile').click();
+  else if(t.id==='slipBtn') openMini('📷 เลือกรูปสลิป', '<div class="set-btns"><button type="button" data-slip="cam">📸 ถ่ายรูปด้วยกล้อง</button><button type="button" data-slip="gallery">🖼️ เลือกจากรูปในเครื่อง</button></div>', null, null);
+  else if(t.dataset.slip){ miniDlg.close(); $(t.dataset.slip==='cam' ? '#slipCam' : '#slipFile').click(); }
+  else if(t.id==='installBtn') installApp();
+  else if(t.id==='addCatTop') addCat();
   else if(t.id==='backupBtn') backup();
   else if(t.id==='restoreBtn') $('#restoreFile').click();
   else if(t.id==='csvBtn') exportCsv();
