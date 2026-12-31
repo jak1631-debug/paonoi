@@ -107,7 +107,7 @@ function render(){
   document.querySelectorAll('.tabs [data-tab]').forEach(b => {
     const on = b.dataset.tab===tab; b.classList.toggle('on',on); b.toggleAttribute('aria-current',on);
   });
-  $('#view').innerHTML = ({home:vHome,list:vList,budget:vBudget,chart:vChart,wallet:vWallet})[tab]();
+  $('#view').innerHTML = ({home:vHome,list:vList,budget:vBudget,chart:vChart,wallet:vWallet,settings:vSettings})[tab]();
 }
 
 function itemHTML(t){
@@ -173,13 +173,8 @@ function vBudget(){
   }).join('');
   const tb = Object.values(db.budgets).reduce((a,b)=>a+b,0), ts = Object.keys(db.budgets).reduce((a,k)=>a+(db.budgets[k]?(spent[k]||0):0),0);
   return `<section class="card"><h3>🎯 งบประมาณรายเดือน</h3>
-    <div class="set-btns" style="margin-bottom:10px"><button id="addCatTop">🏷️ ＋ เพิ่มหมวดใหม่ / จัดการหมวด</button></div>
     ${tb?`<p class="hint" style="margin:-4px 0 8px">รวมที่ตั้งงบ ${fmt0(tb)} · ใช้ไปแล้ว ${fmt0(ts)}</p>`:'<p class="hint" style="margin:-4px 0 8px">แตะหมวดเพื่อกำหนดงบ งบใช้กับทุกเดือน</p>'}
-    ${rows}</section>
-  <section class="card"><h3>🏷️ จัดการหมวดหมู่</h3>
-    <p class="hint" style="margin:-4px 0 8px">แตะหมวดรายจ่ายด้านบนเพื่อลบได้ หรือแตะหมวดรายรับด้านล่าง</p>
-    <div class="chips">${activeCats('in').map(c=>`<button class="chip" data-incat="${c.id}">${c.emo} ${esc(c.name)}</button>`).join('')}</div>
-    <div class="set-btns" style="margin-top:12px"><button id="addCat">＋ เพิ่มหมวดใหม่</button></div></section>`;
+    ${rows}</section>`;
 }
 
 function vChart(){
@@ -209,11 +204,20 @@ function vWallet(){
     <span class="t"><b>${esc(w.name)}</b><small>${WALLET_TYPES[w.type].split(' ')[1]}</small></span>
     <span class="amt">฿${fmt(walletBalance(w))}</span></button>`).join('');
   return `<section class="card hero"><small>ยอดรวมทั้งหมด</small><div class="big">฿${fmt(total)}</div></section>
+  <section class="card"><h3>👛 กระเป๋าเงิน</h3>${rows}
+    <div class="set-btns" style="margin-top:12px"><button id="addWallet">＋ เพิ่มกระเป๋า</button></div></section>`;
+}
+
+function vSettings(){
+  const chips = type => activeCats(type).map(c=>`<button class="chip" data-cat="${c.id}">${c.emo} ${esc(c.name)}</button>`).join('');
+  return `<section class="card"><h3>🎨 ธีมสี</h3><div class="theme-grid">${THEMES.map(t=>`<button data-theme="${t.id}" aria-pressed="${curTheme()===t.id}"><i style="background:${t.c}"></i>${t.emo} ${t.name}</button>`).join('')}</div></section>
+  <section class="card"><h3>🏷️ จัดการหมวดหมู่</h3>
+    <p class="hint" style="margin:-4px 0 8px">แตะชื่อหมวดเพื่อดูรายละเอียดหรือลบ</p>
+    <div class="day" style="margin-top:4px">หมวดรายจ่าย</div><div class="chips">${chips('out')}</div>
+    <div class="day">หมวดรายรับ</div><div class="chips">${chips('in')}</div>
+    <div class="set-btns" style="margin-top:12px"><button id="addCat">＋ เพิ่มหมวดใหม่</button></div></section>
   <section class="card"><h3>📲 ติดตั้งแอป</h3>
     ${isStandalone() ? '<p>✅ ติดตั้งและเปิดใช้งานจากหน้าจอหลักแล้ว</p>' : '<div class="set-btns"><button id="installBtn">📲 เพิ่มไปหน้าจอหลัก</button></div>'}</section>
-  <section class="card"><h3>👛 กระเป๋าเงิน</h3>${rows}
-    <div class="set-btns" style="margin-top:12px"><button id="addWallet">＋ เพิ่มกระเป๋า</button></div></section>
-  <section class="card"><h3>🎨 ธีมสี</h3><div class="theme-grid">${THEMES.map(t=>`<button data-theme="${t.id}" aria-pressed="${curTheme()===t.id}"><i style="background:${t.c}"></i>${t.emo} ${t.name}</button>`).join('')}</div></section>
   <section class="card"><h3>💾 สำรองข้อมูล</h3>
     <p class="hint" style="margin:-4px 0 10px">ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น แนะนำให้สำรองเป็นไฟล์เป็นระยะ</p>
     <div class="set-btns"><button id="backupBtn">⬇️ สำรองข้อมูลเป็นไฟล์</button><button id="restoreBtn">⬆️ กู้คืนจากไฟล์</button><button id="csvBtn">📄 ส่งออกเป็น CSV (เปิดใน Excel)</button></div></section>`;
@@ -263,15 +267,16 @@ txDlg.addEventListener('click', e => { if(e.target===txDlg) txDlg.close(); });
 
 /* ---------- ฟอร์มย่อย (งบ / กระเป๋า) ---------- */
 const miniDlg = $('#miniDialog'), miniForm = $('#miniForm');
-let miniSave = null, miniDel = null;
-function openMini(title, fields, onSave, onDelete){
+let miniSave = null, miniDel = null, miniMsg = 'ยืนยันการลบ?';
+function openMini(title, fields, onSave, onDelete, msg){
+  miniMsg = msg || 'ยืนยันการลบ?';
   $('#miniTitle').textContent = title; $('#miniFields').innerHTML = fields;
   miniSave = onSave; miniDel = onDelete; $('#miniDelete').hidden = !onDelete; miniForm.querySelector('.primary').hidden = !onSave;
   miniDlg.showModal(); const f = miniForm.querySelector('input'); f && f.focus();
 }
 miniForm.addEventListener('submit', () => { miniSave && miniSave(new FormData(miniForm)); save(); render(); toast('บันทึกแล้ว ✓'); });
 $('#miniCancel').onclick = () => miniDlg.close();
-$('#miniDelete').onclick = () => { if(confirm('ยืนยันการลบ?')){ miniDel(); save(); miniDlg.close(); render(); } };
+$('#miniDelete').onclick = () => { if(confirm(miniMsg)){ miniDel(); save(); miniDlg.close(); render(); } };
 miniDlg.addEventListener('click', e => { if(e.target===miniDlg) miniDlg.close(); });
 
 const PROTECTED = ['other','inother'];
@@ -286,14 +291,14 @@ const delCatFn = id => PROTECTED.includes(id) || activeCats(catOf(id).type).leng
 function editBudget(id){
   const c = catOf(id);
   openMini(`งบ ${c.emo} ${c.name}`,
-    `<label class="f">งบต่อเดือน (บาท) — ใส่ 0 เพื่อยกเลิกงบ<input name="b" type="number" inputmode="decimal" min="0" value="${db.budgets[id]||''}" placeholder="เช่น 3000"></label>
-     ${delCatFn(id)?'<p class="hint">กด “ลบ” เพื่อลบหมวดนี้ รายการเก่าจะย้ายไปหมวด “อื่นๆ”</p>':''}`,
-    fd => { const v = parseFloat(fd.get('b'))||0; if(v>0) db.budgets[id]=v; else delete db.budgets[id]; },
-    delCatFn(id));
+    `<label class="f">งบต่อเดือน (บาท) — ใส่ 0 เพื่อยกเลิกงบ<input name="b" type="number" inputmode="decimal" min="0" value="${db.budgets[id]||''}" placeholder="เช่น 3000"></label>`,
+    fd => { const v = parseFloat(fd.get('b'))||0; if(v>0) db.budgets[id]=v; else delete db.budgets[id]; });
 }
-function editIncomeCat(id){
-  const c = catOf(id);
-  openMini(`${c.emo} ${c.name}`, `<p class="hint">หมวดรายรับ ${delCatFn(id)?'กด “ลบ” เพื่อลบหมวดนี้ รายการเก่าจะย้ายไปหมวด “รับอื่นๆ”':'ลบไม่ได้ (เป็นหมวดหลัก)'}</p>`, null, delCatFn(id));
+function editCat(id){
+  const c = catOf(id), del = delCatFn(id), fb = c.type==='in' ? 'รับอื่นๆ' : 'อื่นๆ';
+  openMini(`${c.emo} ${c.name}`,
+    `<p>หมวด${c.type==='in'?'รายรับ':'รายจ่าย'}</p><p class="hint">${del ? `ถ้าลบหมวดนี้ รายการเก่าในหมวดนี้จะย้ายไปหมวด “${fb}” และงบของหมวดนี้จะหายไป` : 'หมวดนี้ลบไม่ได้ (เป็นหมวดหลัก หรือเหลือหมวดน้อยเกินไป)'}</p>`,
+    null, del, `ลบหมวด “${c.name}” ใช่ไหม? รายการเก่าจะย้ายไปหมวด “${fb}”`);
 }
 function addCat(){
   openMini('เพิ่มหมวดใหม่',
@@ -432,7 +437,8 @@ document.addEventListener('click', e => {
   else if(t.dataset.tab){ tab=t.dataset.tab; render(); scrollTo(0,0); }
   else if(t.dataset.edit) openTx(db.tx.find(x=>x.id===t.dataset.edit));
   else if(t.dataset.budget) editBudget(t.dataset.budget);
-  else if(t.dataset.incat) editIncomeCat(t.dataset.incat);
+  else if(t.dataset.incat) editCat(t.dataset.incat);
+  else if(t.dataset.cat) editCat(t.dataset.cat);
   else if(t.id==='addCat') addCat();
   else if(t.dataset.wallet) editWallet(t.dataset.wallet);
   else if(t.id==='addWallet') editWallet(null);
@@ -440,7 +446,6 @@ document.addEventListener('click', e => {
   else if(t.id==='slipBtn') openMini('📷 เลือกรูปสลิป', '<div class="set-btns"><button type="button" data-slip="cam">📸 ถ่ายรูปด้วยกล้อง</button><button type="button" data-slip="gallery">🖼️ เลือกจากรูปในเครื่อง</button></div>', null, null);
   else if(t.dataset.slip){ miniDlg.close(); $(t.dataset.slip==='cam' ? '#slipCam' : '#slipFile').click(); }
   else if(t.id==='installBtn') installApp();
-  else if(t.id==='addCatTop') addCat();
   else if(t.id==='backupBtn') backup();
   else if(t.id==='restoreBtn') $('#restoreFile').click();
   else if(t.id==='csvBtn') exportCsv();
@@ -452,6 +457,8 @@ $('#nextMonth').onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth
 
 render();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+
 
 
 
