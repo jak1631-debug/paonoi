@@ -73,6 +73,23 @@ function parseText(text){
   return {type, amount, cat, note};
 }
 
+/* ---------- ธีมสี ---------- */
+const THEMES = [
+  {id:'pink', name:'พีชชมพู', emo:'🌸', c:'linear-gradient(135deg,#ffb3cf,#ffd7a8)', bar:'#ffe3ee'},
+  {id:'mint', name:'มินต์', emo:'🍃', c:'linear-gradient(135deg,#a8e8c9,#d8f3a8)', bar:'#d9f5e8'},
+  {id:'lavender', name:'ลาเวนเดอร์', emo:'💜', c:'linear-gradient(135deg,#cdbcff,#ffc9e6)', bar:'#ece4ff'},
+  {id:'sky', name:'ฟ้าครีม', emo:'☁️', c:'linear-gradient(135deg,#a9d6ff,#fff0b8)', bar:'#dcedff'},
+  {id:'cocoa', name:'โกโก้มืด', emo:'🌙', c:'linear-gradient(135deg,#4a3d52,#ff9ec4)', bar:'#241d28'},
+];
+function applyTheme(id){
+  if(!THEMES.some(t=>t.id===id)) id='pink';
+  if(id==='pink') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme=id;
+  localStorage.setItem('paonoi-theme', id==='pink' ? '' : id);
+  const m = document.querySelector('meta[name=theme-color]'); if(m) m.content = THEMES.find(t=>t.id===id).bar;
+}
+const curTheme = () => document.documentElement.dataset.theme || 'pink';
+applyTheme(curTheme());
+
 /* ---------- วาดหน้า ---------- */
 let tab = 'home';
 function render(){
@@ -179,6 +196,7 @@ function vWallet(){
   return `<section class="card hero"><small>ยอดรวมทั้งหมด</small><div class="big">฿${fmt(total)}</div></section>
   <section class="card"><h3>👛 กระเป๋าเงิน</h3>${rows}
     <div class="set-btns" style="margin-top:12px"><button id="addWallet">＋ เพิ่มกระเป๋า</button></div></section>
+  <section class="card"><h3>🎨 ธีมสี</h3><div class="theme-grid">${THEMES.map(t=>`<button data-theme="${t.id}" aria-pressed="${curTheme()===t.id}"><i style="background:${t.c}"></i>${t.emo} ${t.name}</button>`).join('')}</div></section>
   <section class="card"><h3>💾 สำรองข้อมูล</h3>
     <p class="hint" style="margin:-4px 0 10px">ข้อมูลเก็บอยู่ในเครื่องนี้เท่านั้น แนะนำให้สำรองเป็นไฟล์เป็นระยะ</p>
     <div class="set-btns"><button id="backupBtn">⬇️ สำรองข้อมูลเป็นไฟล์</button><button id="restoreBtn">⬆️ กู้คืนจากไฟล์</button><button id="csvBtn">📄 ส่งออกเป็น CSV (เปิดใน Excel)</button></div></section>`;
@@ -352,7 +370,8 @@ $('#slipFile').addEventListener('change', e => { const f=e.target.files[0]; e.ta
 /* ---------- อีเวนต์ ---------- */
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if(!t) return;
-  if(t.dataset.tab){ tab=t.dataset.tab; render(); scrollTo(0,0); }
+  if(t.dataset.theme){ applyTheme(t.dataset.theme); render(); toast('เปลี่ยนธีมแล้ว ✨'); }
+  else if(t.dataset.tab){ tab=t.dataset.tab; render(); scrollTo(0,0); }
   else if(t.dataset.edit) openTx(db.tx.find(x=>x.id===t.dataset.edit));
   else if(t.dataset.budget) editBudget(t.dataset.budget);
   else if(t.dataset.wallet) editWallet(t.dataset.wallet);

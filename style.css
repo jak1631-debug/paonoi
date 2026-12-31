@@ -1,10 +1,19 @@
-:root{
+﻿:root{
   --bg:#fff7fa; --card:#ffffff; --ink:#4a3b47; --mute:#9a8794;
   --pink:#ff8fb8; --pink-soft:#ffe3ee; --mint:#7fd8b5; --mint-soft:#dcf6ec;
   --sky:#8ec9ff; --lemon:#ffe28a; --lilac:#c6b3ff; --peach:#ffbf9b;
   --in:#2fbf8a; --out:#ff6f9c; --line:#f3e3ea; --shadow:0 6px 18px rgba(255,143,184,.18);
+  --field:#fff; --on-primary:#fff; --hero1:#ffb3cf; --hero2:#ffd7a8; --hero-ink:#5b2d45;
   color-scheme:light;
 }
+:root[data-theme=mint]{--bg:#f4fbf7;--ink:#33473e;--mute:#84998f;--pink:#4fc99a;--pink-soft:#d9f5e8;--line:#dcefe5;--out:#ee7b8f;--in:#1fa97a;--shadow:0 6px 18px rgba(79,201,154,.2);--hero1:#a8e8c9;--hero2:#d8f3a8;--hero-ink:#255140}
+:root[data-theme=lavender]{--bg:#faf7ff;--ink:#43395a;--mute:#9488ad;--pink:#a98bff;--pink-soft:#ece4ff;--line:#e9e1f7;--out:#ff7aa8;--shadow:0 6px 18px rgba(169,139,255,.2);--hero1:#cdbcff;--hero2:#ffc9e6;--hero-ink:#44307a}
+:root[data-theme=sky]{--bg:#f5faff;--ink:#374659;--mute:#8497ad;--pink:#5aaeff;--pink-soft:#dcedff;--line:#dce9f6;--out:#ff7a8e;--shadow:0 6px 18px rgba(90,174,255,.2);--hero1:#a9d6ff;--hero2:#fff0b8;--hero-ink:#27476b}
+:root[data-theme=cocoa]{--bg:#241d28;--card:#352c3b;--ink:#f6e9f0;--mute:#b6a3b2;--pink:#ff9ec4;--pink-soft:#473a50;--line:#4a3d52;--field:#2b2331;--on-primary:#3a1c2d;--in:#5fe0b1;--out:#ff8aad;--shadow:0 6px 18px rgba(0,0,0,.35);--hero1:#ffb3cf;--hero2:#ffd7a8;--hero-ink:#4a2339;color-scheme:dark}
+.theme-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.theme-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.72rem;padding:8px 2px;border-radius:16px;border:2px solid transparent;background:var(--pink-soft)}
+.theme-grid button[aria-pressed=true]{border-color:var(--pink);font-weight:700}
+.theme-grid i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 3px rgba(255,255,255,.6)}
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%}
 body{
@@ -27,7 +36,7 @@ button{cursor:pointer;border:0;background:none}
 main{max-width:640px;margin:auto;padding:8px 16px 16px;outline:none}
 .card{background:var(--card);border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
 .card h3{font-size:1rem;margin-bottom:10px}
-.hero{background:linear-gradient(135deg,#ffb3cf,#ffd7a8);color:#5b2d45}
+.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:var(--hero-ink)}
 .hero small{opacity:.75}
 .hero .big{font-size:2.1rem;font-weight:800;margin:2px 0 12px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -36,7 +45,7 @@ main{max-width:640px;margin:auto;padding:8px 16px 16px;outline:none}
 .in{color:var(--in)} .out{color:var(--out)}
 
 .quick{display:flex;gap:8px;align-items:center}
-.quick input{flex:1;min-width:0;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:#fff}
+.quick input{flex:1;min-width:0;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:var(--field)}
 .icon-btn{width:46px;height:46px;border-radius:16px;background:var(--pink-soft);font-size:1.3rem;flex:none}
 .icon-btn.rec{background:var(--pink);animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.1)}}
@@ -76,7 +85,7 @@ main{max-width:640px;margin:auto;padding:8px 16px 16px;outline:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .seg input{position:absolute;opacity:0}
 .seg span{display:block;text-align:center;padding:10px;border-radius:14px;background:var(--pink-soft);font-weight:600}
-.seg input:checked+span{background:var(--pink);color:#fff}
+.seg input:checked+span{background:var(--pink);color:var(--on-primary)}
 .seg input[value=in]:checked+span{background:var(--mint)}
 .seg input:focus-visible+span{outline:3px solid var(--sky)}
 
@@ -88,10 +97,10 @@ dialog h2{margin-bottom:10px;font-size:1.2rem}
 .f select{appearance:auto;height:46px;line-height:1.2}
 @media (max-height:700px){.f{margin-bottom:6px}.f input,.f select{padding:8px 10px}}
 .f{display:block;font-size:.85rem;color:var(--mute);margin-bottom:10px}
-.f input,.f select{display:block;width:100%;margin-top:4px;padding:11px 12px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink);font-size:1rem}
+.f input,.f select{display:block;width:100%;margin-top:4px;padding:11px 12px;border-radius:14px;border:2px solid var(--line);background:var(--field);color:var(--ink);font-size:1rem}
 .row{display:flex;gap:8px;margin-top:14px}
 .row button{flex:1;padding:12px;border-radius:14px;font-weight:700}
-.primary{background:var(--pink);color:#fff}
+.primary{background:var(--pink);color:var(--on-primary)}
 .ghost{background:var(--pink-soft)}
 .danger{background:#ffe0e0;color:#d33}
 [hidden]{display:none!important}
@@ -105,9 +114,9 @@ dialog h2{margin-bottom:10px;font-size:1.2rem}
 .tabs button span{font-size:1.3rem;filter:grayscale(1);opacity:.6}
 .tabs button.on{color:var(--pink);font-weight:700}
 .tabs button.on span{filter:none;opacity:1}
-.tabs .fab{flex:none;width:58px;height:58px;border-radius:50%;background:var(--pink);color:#fff;font-size:2rem;margin-top:-30px;box-shadow:0 8px 18px rgba(255,111,156,.5);display:grid;place-items:center}
+.tabs .fab{flex:none;width:58px;height:58px;border-radius:50%;background:var(--pink);color:var(--on-primary);font-size:2rem;margin-top:-30px;box-shadow:0 8px 18px rgba(255,111,156,.5);display:grid;place-items:center}
 
-#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 .set-btns{display:grid;gap:8px}
@@ -115,4 +124,6 @@ dialog h2{margin-bottom:10px;font-size:1.2rem}
 .spin{display:inline-block;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (min-width:700px){body{background:#fff0f6}}
+
+
+
